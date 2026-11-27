@@ -18,13 +18,13 @@ reviews see LLVM, not this repo:
 ```sh
 cd ~/code/llvm-dev/llvm-project   # direnv loads the Nix shell here
 git switch -c my-fix main
-pi                                # or claude, codex, opencode
+pi                                # or claude, codex, opencode, agy
 ```
 
-Every harness reads the checkout's `AGENTS.md`, a link to `llvm-AGENTS.md` that
-`just setup` makes and LLVM's Git ignores. They get the alive2 (`bin/alive-mcp`) and
-godbolt MCP servers from their global config, which nix-config writes on hosts with this
-repo.
+Start the harness at the LLVM checkout root. `just setup` links the shared instructions
+and project MCP configs there. Approve the project or its servers if your harness
+prompts. Alive2 uses the checkout's `opt`, and Godbolt connects to Compiler Explorer.
+`just worktree-new` installs the same configs in the new LLVM worktree.
 
 Commit the test first, with CHECK lines from the unfixed `opt`, then the fix: the first
 commit is the "before". For two tasks at once, `just worktree-new <name>` makes a second

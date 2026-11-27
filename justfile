@@ -135,7 +135,7 @@ alive *args:
     cd {{ quote(invocation_directory()) }} # IR paths are relative to where you ran just
     exec alive2-mcp -opt {{ quote(build_dir + "/bin/opt") }} "$@"
 
-# Every harness starts this through bin/alive-mcp, from its global config in nix-config.
+# Project MCP configs installed by just setup start this through bin/alive-mcp.
 # The Alive2 MCP server for the checkout you ran just in.
 alive-mcp:
     @cd {{ quote(invocation_directory()) }} && just --justfile {{ quote(justfile()) }} alive
@@ -174,23 +174,9 @@ stale +tools: _ready
       if [[ $plan == *"no work to do"* ]]; then echo "fresh: $tool"; else echo "stale: $tool"; fi
     done
 
-# Every harness reads AGENTS.md at the Git root, and LLVM's .gitignore ignores it there.
-# The file here has another name so harnesses that search parent folders load it once.
-# Once per checkout: link llvm-AGENTS.md in as the checkout's AGENTS.md.
+# Install instructions and project-scoped MCP servers in this LLVM checkout.
 setup:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    link={{ quote(source / "AGENTS.md") }}
-    target={{ quote(tools / "llvm-AGENTS.md") }}
-    if [[ -L "$link" && "$link" -ef "$target" ]]; then
-      :
-    elif [[ -e "$link" || -L "$link" ]]; then
-      echo "$link already exists and is not a link to $target; leaving it" >&2
-      exit 1
-    else
-      ln -s "$target" "$link"
-    fi
-    echo "agents started in "{{ quote(source) }}" read $target"
+    python3 {{ quote(tools / "bin/setup-agents.py") }} {{ quote(source) }}
 
 # Pass a ref such as upstream/main to start elsewhere.
 # For two tasks at once: a second checkout at trees/<name> on branch <name>, own build.
