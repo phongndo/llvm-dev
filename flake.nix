@@ -6,16 +6,11 @@
     url = "github:phongndo/alive2-mcp/v0.1.2";
     inputs.nixpkgs.follows = "nixpkgs";
   };
-  inputs.alive2-src = {
-    url = "github:AliveToolkit/alive2/c5773898e4e40097b377fe9200ccb82447f4289d";
-    flake = false;
-  };
 
   outputs =
     {
       nixpkgs,
       alive2-mcp,
-      alive2-src,
       ...
     }:
     let
@@ -41,18 +36,6 @@
             text = ''
               exec ${pkgs.llvmPackages.clang-tools}/bin/clangd \
                 --query-driver=${clang}/bin/clang,${clang}/bin/clang++ "$@"
-            '';
-          };
-          alive2 = pkgs.applyPatches {
-            name = "alive2-source-${alive2-src.shortRev}";
-            src = alive2-src;
-            # Immutable source has no Git metadata; keep third-party warnings nonfatal.
-            postPatch = ''
-              substituteInPlace CMakeLists.txt \
-                --replace-fail 'find_package(Git REQUIRED)' "" \
-                --replace-fail 'COMMAND "''${GIT_EXECUTABLE}" describe --tags --dirty --always' \
-                  'COMMAND "''${CMAKE_COMMAND}" -E echo "${alive2-src.rev}"' \
-                --replace-fail '-Wall -Werror -fPIC' '-Wall -fPIC'
             '';
           };
           # nixpkgs' libpfm release lacks Zen5 PMU support needed by llvm-exegesis.
@@ -123,9 +106,9 @@
               lib.makeLibraryPath (libraries ++ [ pkgs.stdenv.cc.cc.lib ])
             );
             LLVM_DEV_CLANGD = "${clangd}/bin/clangd";
-            ALIVE2_SOURCE = "${alive2}";
-            Z3_INCLUDE_DIR = "${lib.getDev pkgs.z3}/include";
-            Z3_LIBRARY = "${lib.getLib pkgs.z3}/lib/libz3${pkgs.stdenv.hostPlatform.extensions.sharedLibrary}";
+            # llvm-strings links the SDK's libiconv, which Nixpkgs' SDK leaves out in favor
+            # of its own build of Apple's libiconv; `just configure` passes that one instead.
+            LLVM_DEV_ICONV_LIBRARY = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin "${lib.getLib pkgs.libiconv}/lib/libiconv.dylib";
             CCACHE_MAXSIZE = "100Gi";
             # The wrapper's hook sets bare names; keep full paths for clangd's query driver.
             shellHook = ''

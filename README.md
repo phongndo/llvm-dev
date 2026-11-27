@@ -1,22 +1,31 @@
 # llvm-dev
 
-My LLVM workspace on macOS and Linux. Needs Nix with flakes.
+My LLVM workspace on macOS and Linux. This repo holds the tools (a Nix flake, a justfile
+and the CMake settings in `cmake/dev.cmake`); LLVM is checked out inside it. Needs Nix with flakes and direnv.
 
 ```sh
 git clone https://github.com/phongndo/llvm-dev.git && cd llvm-dev
 git clone https://github.com/phongndo/llvm-project.git
 git -C llvm-project remote add upstream https://github.com/llvm/llvm-project.git
-nix develop
-just sync
-just install-t3
-t3 project add llvm-project
+echo 'use flake' > .envrc && direnv allow
+cd llvm-project && direnv exec . just setup
+direnv exec . just middle-tools   # first build: opt, FileCheck and friends
 ```
 
-`just sync` moves `llvm-project` to upstream's latest `main` and builds it. `just install-t3`
-is once per machine: it lets every T3 worktree of `llvm-project` find this repo by searching
-parent folders, so T3's diffs show LLVM changes and nothing is written into a worktree.
+Work in `llvm-project/`, one branch per fix, and start your agent there so its tools and
+reviews see LLVM, not this repo:
 
-In T3, turn off "start from origin" for this project and start threads from `main`. They then
-share the main checkout's commit, so its build is their "before" and their builds hit ccache.
+```sh
+cd ~/code/llvm-dev/llvm-project   # direnv loads the Nix shell here
+git switch -c my-fix main
+pi                                # or claude, codex, opencode
+```
 
-`just` lists the rest.
+Every harness reads the checkout's `AGENTS.md`, a link to `llvm-AGENTS.md` that
+`just setup` makes and LLVM's Git ignores. They get the alive2 (`bin/alive-mcp`) and
+godbolt MCP servers from their global config, which nix-config writes on hosts with this
+repo.
+
+Commit the test first, with CHECK lines from the unfixed `opt`, then the fix: the first
+commit is the "before". For two tasks at once, `just worktree-new <name>` makes a second
+checkout with its own build. `just` lists the rest.

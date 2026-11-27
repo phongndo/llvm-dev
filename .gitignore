@@ -1,17 +1,9 @@
 # Publish only intentional workspace files; preserve unrelated local projects.
 /*
 !/.gitignore
-!/AGENTS.md
-!/CLAUDE.md
-!/.mcp.json
-!/opencode.json
-# MCP servers for Codex and Pi; their other project files stay local.
-!/.codex/
-/.codex/*
-!/.codex/config.toml
-!/.pi/
-/.pi/*
-!/.pi/mcp.json
+# What agents read in every LLVM checkout, linked there as its AGENTS.md.
+!/llvm-AGENTS.md
+!/bin/
 !/flake.nix
 !/flake.lock
 !/justfile

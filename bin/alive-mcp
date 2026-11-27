@@ -1,0 +1,7 @@
+#!/bin/sh
+# The Alive2 MCP server for the LLVM checkout around the current directory, or this
+# repo's llvm-project/ outside one, run in this repo's Nix shell. Every harness starts it
+# from its global config, which nix-config writes on hosts that have this file.
+set -eu
+tools=$(cd "$(dirname "$0")/.." && pwd)
+exec direnv exec "$tools" just --justfile "$tools/justfile" alive-mcp
